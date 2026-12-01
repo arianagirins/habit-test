@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Lab: No Magic Number</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm research explainer, curious and exact, never hype
+   IDEA: a lab notebook where you replay the study and play participant
+   PICTURE: two habit curves racing over 240 days, scrubbable, with daily behaviour strips
+   COLOUR and TYPE: white ground, ink, one pink (handwashing) and deep plum (gym); Spectral + Inter
+   LAYOUT: one reading column, wide figures, numbered experiments as bands */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#130d12);--ink:light-dark(#16111a,#f4eef2);--mut:light-dark(#6b6270,#b3a8b0);
+ --line:light-dark(#ece6ea,#2c2229);--zone:light-dark(#fdf1f5,#1e141b);
+ --hw:light-dark(#e0407a,#ff6fa0);--gym:light-dark(#4b2a6b,#b99be0);--ok:light-dark(#1f7a4d,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5.4vw,52px)}h2{font-size:clamp(26px,3.4vw,34px)}h3{font-size:20px}
+p{margin:0 0 1em;max-width:68ch}.mut{color:var(--mut)}.small{font-size:13.5px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1120px;margin:0 auto}
+.zone{background:var(--zone)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:99px}
+nav a:hover{background:var(--zone)}
+@media(max-width:900px){nav.scroll{position:static}}
+.lede{font-size:18px;color:var(--mut)}
+.k{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--hw);border-color:var(--hw);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hw);outline-offset:2px}
+input[type=range]{flex:1;min-width:180px;accent-color:var(--hw);height:44px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:8px}
+.stat{border-top:2px solid var(--line);padding-top:8px}
+.stat b{display:block;font:600 clamp(24px,3vw,32px) Spectral,serif;white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(60,1fr);gap:2px;margin:4px 0 12px}
+.strip i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
+.ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.ctx div{background:var(--zone);border-radius:10px;padding:10px 12px}.ctx span{display:block;font-size:13px;color:var(--mut)}
+.ctx strong{font-size:18px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:8px 0;font-size:14.5px}
+.bar .t{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar .t i{display:block;height:100%;border-radius:7px;transition:width .5s}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.res{min-height:28px;font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+a{color:var(--hw)}
+footer{border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.bar .t i{transition:none}}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar .t{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+<a href="#race">The race</a><a href="#predict">Predict them</a><a href="#cues">Context cues</a><a href="#brain">In the brain</a><a href="#method">Method</a>
+</nav>
+
+<header class="band" id="race"><div class="wrap">
+<h1>Habits don't take 21 days. It depends on the habit.</h1>
+<p class="lede">A machine-learning study of 12&nbsp;million gym check-ins and 40&nbsp;million hospital handwashing events found that handwashing becomes predictable within weeks, while going to the gym takes months. Press play and watch both habits form.</p>
+<div class="ctrl">
+ <button class="pri" id="play">Play</button>
+ <label for="day" class="small mut">Day</label>
+ <input type="range" id="day" min="0" max="240" value="0" aria-label="Day since start">
+</div>
+<div class="fig" id="raceFig" style="min-height:360px"><svg id="raceSvg" role="img" aria-label="Predictability curves for handwashing and gym over 240 days"></svg></div>
+<div class="read">
+ <div class="stat"><span class="small"><i class="k" style="background:var(--hw)"></i>Handwashing predictability</span><b id="rHw">0.50</b><span class="small mut" id="rHwS">just started</span></div>
+ <div class="stat"><span class="small"><i class="k" style="background:var(--gym)"></i>Gym predictability</span><b id="rGym">0.50</b><span class="small mut" id="rGymS">just started</span></div>
+ <div class="stat"><span class="small">Day</span><b id="rDay">0</b><span class="small mut">since the behaviour began</span></div>
+</div>
+<h3 style="margin-top:22px">Last 60 days of behaviour</h3>
+<p class="small mut" style="margin:0">Filled = did it. Watch the pattern get regular.</p>
+<div class="small" style="margin-top:8px"><i class="k" style="background:var(--hw)"></i>Handwashing (one shift per day)</div>
+<div class="strip" id="sHw"></div>
+<div class="small"><i class="k" style="background:var(--gym)"></i>Gym</div>
+<div class="strip" id="sGym"></div>
+<p class="small mut">Curves and dots are simulated from a simple model matched to the study's headline result (weeks vs. about six months). Predictability is shown as AUC: 0.5 = coin flip, 1.0 = perfect.</p>
+</div></header>
+
+<section class="band zone" id="predict"><div class="wrap">
+<h2>Can you predict them?</h2>
+<p>In the study, a habit is the point where a person's behaviour becomes <em>predictable from context</em>. Try it yourself: you see the context, you guess whether they do it. Play early, middle and late phases and compare your accuracy.</p>
+<div class="ctrl" role="group" aria-label="Behaviour">
+ <button id="bHw" aria-pressed="true">Handwashing nurse</button><button id="bGym" aria-pressed="false">Gym-goer</button>
+</div>
+<div class="ctrl" role="group" aria-label="Phase" id="phases"></div>
+<div class="two">
+ <div class="card">
+  <div class="small mut" id="gTitle"></div>
+  <div class="ctx" id="gCtx"></div>
+  <div class="ctrl"><button class="pri" id="gYes">They do it</button><button id="gNo">They skip</button></div>
+  <div class="res" id="gRes" aria-live="polite"></div>
+ </div>
+ <div class="card">
+  <h3>Your accuracy</h3>
+  <div id="gScore"></div>
+  <p class="small mut" style="margin-top:12px">Grey bar = a model that always picks the likelier option given the context. Early on, even it barely beats a coin flip. That is what "no habit yet" looks like in data.</p>
+  <button id="gReset">Reset scores</button>
+ </div>
+</div>
+</div></section>
+
+<section class="band" id="cues"><div class="wrap">
+<h2>Which cues predict the behaviour?</h2>
+<p>The method (a LASSO regression per person) starts with hundreds of possible context variables and keeps only the ones that predict that person's behaviour. For the gym, the time since the last visit and the day of the week were key: 69% of gym-goers were more likely to go on the same weekdays, with Monday and Tuesday most common.</p>
+<div class="ctrl" role="group" aria-label="Cue set"><button id="cHw" aria-pressed="true">Handwashing</button><button id="cGym" aria-pressed="false">Gym</button></div>
+<div id="cueBars"></div>
+<p class="small mut">Bar lengths are illustrative weights from this page's simulation, not the paper's coefficients. Replace them with your own LASSO output when you run the replication.</p>
+</div></section>
+
+<section class="band zone" id="brain"><div class="wrap two">
+<div>
+<h2>What changes in the brain</h2>
+<p>Early on, a behaviour is goal-directed: the prefrontal cortex and the dorsomedial striatum weigh outcomes ("is this worth it?"). With repetition in a stable context, control shifts toward the dorsolateral striatum, and the cue alone starts the action.</p>
+<p>That is also why the study found that highly predictable gym-goers reacted less to an incentive meant to increase attendance: a true habit no longer runs on rewards.</p>
+<p>Handwashing is short, simple and repeated many times per shift in the same room-exit context. A gym visit is long, effortful and happens a few times a week. Fewer repetitions and more friction mean a slower shift.</p>
+</div>
+<div>
+<label for="reps" class="small">Repetitions in the same context: <b id="repV">0</b></label>
+<input type="range" id="reps" min="0" max="100" value="0" style="width:100%">
+<div class="fig" style="min-height:300px"><svg id="brainSvg" role="img" aria-label="Diagram of control shifting from goal-directed to habit circuits"></svg></div>
+</div>
+</div></section>
+
+<section class="band" id="method"><div class="wrap">
+<h2>How the study worked, and how to replicate it</h2>
+<table class="stack">
+<thead><tr><th>Step</th><th>What they did</th><th>Replication tip</th></tr></thead>
+<tbody>
+<tr><td>Data</td><td>Gym badge swipes (24 Hour Fitness) and RFID handwashing badges in hospitals</td><td>Data and code are public on OSF</td></tr>
+<tr><td>Context</td><td>Hundreds of candidate variables: weekday, days since last visit, time in shift, previous choice</td><td>Start with 5 to 10 variables</td></tr>
+<tr><td>Model</td><td>One LASSO logistic regression per person ("Predicting Context Sensitivity")</td><td>scikit-learn LogisticRegression, penalty l1</td></tr>
+<tr><td>Predictability</td><td>AUC computed over time for each person</td><td>sklearn roc_auc_score on rolling windows</td></tr>
+<tr><td>Habit formed</td><td>When the AUC curve levels off near its maximum</td><td>Fit a saturating curve, take ~95% of the plateau</td></tr>
+</tbody></table>
+<p style="margin-top:20px"><b>Paper:</b> Buyalskaya, Ho, Milkman, Li, Duckworth &amp; Camerer (2023). What can machine learning teach us about habit formation? Evidence from exercise and hygiene. <i>PNAS</i> 120(17). <a href="https://doi.org/10.1073/pnas.2216115120">doi:10.1073/pnas.2216115120</a> · Data: <a href="https://osf.io/m8gdp/">osf.io/m8gdp</a></p>
+</div></section>
+
+<footer class="band small mut"><div class="wrap">An interactive replication explainer. All curves, behaviour dots and game participants are simulated for teaching; the study's findings are summarised in the text.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+// --- model ---
+const M={hw:{A:.88,tau:5},gym:{A:.82,tau:60}};
+const auc=(k,t)=>.5+(M[k].A-.5)*(1-Math.exp(-t/M[k].tau));
+const formed=k=>Math.round(3*M[k].tau);
+// seeded random so strips are stable
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const s=(k,t)=>1-Math.exp(-t/M[k].tau);
+const days=[];{let lastGym=-3,prevW=true;
+ for(let d=0;d<=240;d++){const wd=d%7,sg=s('gym',d),sh=s('hw',d);
+  const sched=[0,1,3].includes(wd);
+  const pg=(1-sg)*.35+sg*(sched?.88:.06)+(d-lastGym>4?.15:0);
+  const g=rnd()<Math.min(pg,.97);if(g)lastGym=d;
+  const ph=(1-sh)*.55+sh*(prevW?.95:.35);const h=rnd()<ph;prevW=h;
+  days.push({h,g})}}
+// --- race chart ---
+const svg=$('raceSvg');let cur=0;
+function drawRace(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const L=W<520?34:48,R=16,T=16,B=36,iw=W-L-R,ih=H-T-B;
+ const x=t=>L+t/240*iw,y=v=>T+(1-(v-.5)/.45)*ih;
+ const path=k=>{let p='';for(let t=0;t<=cur;t++)p+=(t?'L':'M')+x(t).toFixed(1)+','+y(auc(k,t)).toFixed(1);return p};
+ const ghost=k=>{let p='';for(let t=0;t<=240;t+=2)p+=(t?'L':'M')+x(t).toFixed(1)+','+y(auc(k,t)).toFixed(1);return p};
+ let g='';
+ [.5,.6,.7,.8,.9].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="${css('--mut')}">${v.toFixed(1)}</text>`});
+ const ticks=W<520?[0,120,240]:[0,30,60,90,120,150,180,210,240];
+ ticks.forEach(t=>{g+=`<text x="${x(t)}" y="${H-12}" text-anchor="middle" font-size="12" fill="${css('--mut')}">${t}</text>`});
+ g+=`<text x="${W-R}" y="${H-12}" text-anchor="end" font-size="12" fill="${css('--mut')}" dy="-14">days</text>`;
+ const x21=x(21);g+=`<line x1="${x21}" x2="${x21}" y1="${T}" y2="${T+ih}" stroke="${css('--mut')}" stroke-dasharray="3 4"/><text x="${x21+5}" y="${T+12}" font-size="12" fill="${css('--mut')}">"21 days"</text>`;
+ [['hw','--hw'],['gym','--gym']].forEach(([k,c])=>{
+  g+=`<path d="${ghost(k)}" fill="none" stroke="${css(c)}" stroke-opacity=".18" stroke-width="2"/>`;
+  g+=`<path d="${path(k)}" fill="none" stroke="${css(c)}" stroke-width="3" stroke-linecap="round"/>`;
+  const f=formed(k);if(cur>=f){g+=`<circle cx="${x(f)}" cy="${y(auc(k,f))}" r="6" fill="${css(c)}"/><text x="${x(f)+(k==='gym'?-8:8)}" y="${y(auc(k,f))+(k==='gym'?22:-10)}" font-size="13" font-weight="600" text-anchor="${k==='gym'?'end':'start'}" fill="${css(c)}">habit formed · day ${f}</text>`}
+  g+=`<circle cx="${x(cur)}" cy="${y(auc(k,cur))}" r="4" fill="${css('--bg')}" stroke="${css(c)}" stroke-width="2"/>`});
+ svg.innerHTML=g}
+const ro1=new ResizeObserver(drawRace);ro1.observe(svg);
+const status=(k,t)=>t>=formed(k)?'habit formed':auc(k,t)>.65?'getting predictable':'still effortful';
+function setDay(t){cur=t;$('day').value=t;$('rDay').textContent=t;
+ $('rHw').textContent=auc('hw',t).toFixed(2);$('rGym').textContent=auc('gym',t).toFixed(2);
+ $('rHwS').textContent=status('hw',t);$('rGymS').textContent=status('gym',t);
+ const from=Math.max(0,t-59);let a='',b='';
+ for(let d=t-59;d<=t;d++){const D=d>=0?days[d]:null;
+  a+=`<i style="${D&&D.h?'background:var(--hw)':''}"></i>`;b+=`<i style="${D&&D.g?'background:var(--gym)':''}"></i>`}
+ $('sHw').innerHTML=a;$('sGym').innerHTML=b;drawRace()}
+$('day').addEventListener('input',e=>{stop();setDay(+e.target.value)});
+let timer=null;const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play'};
+$('play').addEventListener('click',()=>{if(timer)return stop();
+ if(cur>=240)setDay(0);$('play').textContent='Pause';
+ const step=matchMedia('(prefers-reduced-motion: reduce)').matches?20:1;
+ timer=setInterval(()=>{if(cur>=240)return stop();setDay(Math.min(240,cur+step))},40)});
+setDay(0);
+
+// --- predict game ---
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const P={hw:[['Shift 1','First shift',1],['Shift 6','A week in',6],['Shift 20','Three weeks in',20]],
+         gym:[['Week 1','First week',3],['Month 3','Three months in',90],['Month 7','Seven months in',210]]};
+let gk='hw',ph=0,trial=null;const score={};
+const keyOf=()=>gk+ph;
+function makeTrial(){const t=P[gk][ph][2]+Math.floor(rnd()*6);
+ if(gk==='hw'){const sh=s('hw',t),prev=rnd()<.6,hour=1+Math.floor(rnd()*11);
+  const p=(1-sh)*.55+sh*(prev?.95:.35)-(hour>9?.08:0);
+  return{p,ctx:[['Shift',t],['Hour into shift',hour],['Washed at last room exit',prev?'Yes':'No'],['Unit','ICU']]}}
+ const sg=s('gym',t),wd=Math.floor(rnd()*7),lag=1+Math.floor(rnd()*6),sched=[0,1,3].includes(wd);
+ const p=Math.min(.97,(1-sg)*.35+sg*(sched?.88:.06)+(lag>4?.15:0));
+ return{p,ctx:[['Day',t],['Weekday',WD[wd]],['Days since last visit',lag],['Went last '+WD[wd]+'?',sched&&sg>.4?'Yes':(rnd()<.5?'Yes':'No')]]}}
+function renderPhases(){$('phases').innerHTML=P[gk].map((p,i)=>`<button data-i="${i}" aria-pressed="${i===ph}">${p[0]}</button>`).join('')}
+$('phases').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ph=+b.dataset.i;renderPhases();next()});
+function next(){trial=makeTrial();$('gTitle').textContent=(gk==='hw'?'Nurse, ':'Gym-goer, ')+P[gk][ph][1];
+ $('gCtx').innerHTML=trial.ctx.map(c=>`<div><span>${c[0]}</span><strong>${c[1]}</strong></div>`).join('');}
+function guess(yes){if(!trial)return;const did=rnd()<trial.p,ok=yes===did,model=trial.p>=.5===did;
+ const k=keyOf();score[k]=score[k]||{n:0,c:0,m:0};score[k].n++;if(ok)score[k].c++;if(model)score[k].m++;
+ $('gRes').innerHTML=`<span style="color:${ok?'var(--ok)':'var(--hw)'}">${ok?'Correct':'Wrong'}.</span> They ${did?'did it':'skipped'}. (Chance they'd do it: ${Math.round(trial.p*100)}%)`;
+ renderScore();next()}
+function renderScore(){$('gScore').innerHTML=P[gk].map((p,i)=>{const S=score[gk+i]||{n:0,c:0,m:0};
+ const you=S.n?Math.round(S.c/S.n*100):0,mod=S.n?Math.round(S.m/S.n*100):0;
+ return`<div class="small" style="margin-top:10px">${p[0]} · ${S.n} guesses</div>
+ <div class="bar"><span>You</span><div class="t"><i style="width:${you}%;background:var(--${gk==='hw'?'hw':'gym'})"></i></div><span class="v">${S.n?you+'%':'–'}</span></div>
+ <div class="bar"><span class="mut">Model</span><div class="t"><i style="width:${mod}%;background:var(--mut)"></i></div><span class="v">${S.n?mod+'%':'–'}</span></div>`}).join('')}
+$('gYes').addEventListener('click',()=>guess(true));$('gNo').addEventListener('click',()=>guess(false));
+$('gReset').addEventListener('click',()=>{for(const k in score)delete score[k];renderScore();$('gRes').textContent=''});
+const setG=k=>{gk=k;ph=0;$('bHw').setAttribute('aria-pressed',k==='hw');$('bGym').setAttribute('aria-pressed',k==='gym');renderPhases();renderScore();next();$('gRes').textContent=''};
+$('bHw').addEventListener('click',()=>setG('hw'));$('bGym').addEventListener('click',()=>setG('gym'));
+setG('hw');
+
+// --- cues ---
+const CUES={hw:[['Washed at previous room exit',.92],['Hours into shift',.55],['Hospital unit',.38],['Days since last shift',.3],['Weekday',.08]],
+ gym:[['Days since last visit',.9],['Same weekday as usual',.78],['Months since joining',.45],['Went the day before',.3],['Month of year',.12]]};
+const setC=k=>{$('cHw').setAttribute('aria-pressed',k==='hw');$('cGym').setAttribute('aria-pressed',k==='gym');
+ $('cueBars').innerHTML=CUES[k].map(c=>`<div class="bar"><span>${c[0]}</span><div class="t"><i style="width:${c[1]*100}%;background:var(--${k})"></i></div><span class="v">${c[1].toFixed(2)}</span></div>`).join('')};
+$('cHw').addEventListener('click',()=>setC('hw'));$('cGym').addEventListener('click',()=>setC('gym'));setC('hw');
+
+// --- brain ---
+const bs=$('brainSvg');
+function drawBrain(){const W=bs.clientWidth,H=bs.clientHeight;if(!W)return;const r=+$('reps').value/100;
+ const hab=1-Math.exp(-r*3),goal=1-hab*.8;
+ const nodes=[['Cue',W*.12,H*.5],['Prefrontal + DMS',W*.5,H*.2],['Dorsolateral striatum',W*.5,H*.8],['Action',W*.88,H*.5]];
+ const ln=(a,b,w,c)=>`<line x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}" stroke="${css(c)}" stroke-width="${(1+w*11).toFixed(1)}" stroke-linecap="round" opacity="${(.25+w*.75).toFixed(2)}"/>`;
+ let g=ln(nodes[0],nodes[1],goal,'--gym')+ln(nodes[1],nodes[3],goal,'--gym')+ln(nodes[0],nodes[2],hab,'--hw')+ln(nodes[2],nodes[3],hab,'--hw');
+ nodes.forEach((n,i)=>{const rad=W<420?20:26;g+=`<circle cx="${n[1]}" cy="${n[2]}" r="${rad}" fill="${css('--bg')}" stroke="${css('--ink')}" stroke-width="2"/>`;
+  const above=i===1,y=above?n[2]-rad-8:i===2?n[2]+rad+18:n[2]+rad+18;
+  g+=`<text x="${n[1]}" y="${y}" text-anchor="middle" font-size="${W<420?11:13}" fill="${css('--ink')}">${W<420&&i===2?'DLS':W<420&&i===1?'PFC + DMS':n[0]}</text>`});
+ g+=`<text x="${W/2}" y="${H/2+5}" text-anchor="middle" font-size="14" font-weight="600" fill="${css(hab>goal?'--hw':'--gym')}">${hab>goal?'Habit: cue → action':'Goal-directed: thinking it through'}</text>`;
+ bs.innerHTML=g;$('repV').textContent=Math.round(r*100)}
+const ro2=new ResizeObserver(drawBrain);ro2.observe(bs);$('reps').addEventListener('input',drawBrain);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawRace();drawBrain()});
+new MutationObserver(()=>{drawRace();drawBrain()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+</body>
+</html>
